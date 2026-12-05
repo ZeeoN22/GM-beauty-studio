@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d81b7a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GM Beauty Studio">
+  <title>GM Beauty Studio</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #ffe4ef 0%, #fff8fa 45%, #fff0f6 100%);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #3a1f2e;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+      border: 0;
+      background: transparent;
+    }
+    #loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: linear-gradient(180deg, #ffe4ef 0%, #fff8fa 55%, #fff0f6 100%);
+      z-index: 10;
+      transition: opacity .25s ease;
+    }
+    #loader.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loader img {
+      width: 112px;
+      height: 112px;
+      border-radius: 24px;
+      border: 1px solid rgba(201, 162, 75, .45);
+      box-shadow: 0 12px 30px -10px rgba(58, 31, 46, .2);
+      margin-bottom: 14px;
+    }
+    #loader h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-family: Georgia, serif;
+      color: #3a1f2e;
+    }
+    #loader p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #8a6b7b;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(216, 27, 122, .2);
+      border-top-color: #d81b7a;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #fallback {
+      display: none;
+      margin-top: 18px;
+    }
+    #fallback a, #installBtn {
+      display: inline-block;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d81b7a, #a0125a);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+    }
+    #installWrap {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      display: none;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #installBtn {
+      pointer-events: auto;
+      box-shadow: 0 10px 24px -6px rgba(176, 0, 96, .45);
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <img src="./icon-192.png" alt="GM Beauty Studio">
+    <h1>GM Beauty Studio</h1>
+    <p>Cargando tu agenda…</p>
+    <div class="spinner"></div>
+    <div id="fallback">
+      <a href="https://script.google.com/macros/s/AKfycbwIHNc6G0-d3kjAI7s4OxbW0QmUtQp2tr1GffoPzjx_v0JSsX2MD1h_NXLYa4PZPFD7/exec">Abrir aplicación directa</a>
+    </div>
+  </div>
+
+  <iframe
+    id="appFrame"
+    src="https://script.google.com/macros/s/AKfycbwIHNc6G0-d3kjAI7s4OxbW0QmUtQp2tr1GffoPzjx_v0JSsX2MD1h_NXLYa4PZPFD7/exec"
+    title="GM Beauty Studio"
+    allow="clipboard-write; camera"
+    referrerpolicy="no-referrer-when-downgrade"
+  ></iframe>
+
+  <div id="installWrap">
+    <button id="installBtn" type="button">Instalar app GM Beauty Studio</button>
+  </div>
+
+  <script>
+    const frame = document.getElementById('appFrame');
+    const loader = document.getElementById('loader');
+    const fallback = document.getElementById('fallback');
+    const installWrap = document.getElementById('installWrap');
+    const installBtn = document.getElementById('installBtn');
+    let deferredPrompt = null;
+
+    const timer = setTimeout(() => {
+      fallback.style.display = 'block';
+    }, 8000);
+
+    frame.addEventListener('load', () => {
+      clearTimeout(timer);
+      loader.classList.add('hide');
+      setTimeout(() => { loader.style.display = 'none'; }, 300);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!window.matchMedia('(display-mode: standalone)').matches) {
+        installWrap.style.display = 'flex';
+      }
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installWrap.style.display = 'none';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installWrap.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
