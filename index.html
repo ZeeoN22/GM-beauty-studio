@@ -106,6 +106,40 @@
       pointer-events: auto;
       box-shadow: 0 10px 24px -6px rgba(176, 0, 96, .45);
     }
+    #iosTip {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 253, 249, .97);
+      border: 1px solid rgba(201, 162, 75, .48);
+      box-shadow: 0 12px 30px -8px rgba(58, 31, 46, .22);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #3a1f2e;
+      z-index: 20;
+    }
+    #iosTip b { color: #a0125a; }
+    #iosClose {
+      margin-left: auto;
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 75, .35);
+      background: #fff0f6;
+      color: #8a6b7b;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -131,13 +165,34 @@
     <button id="installBtn" type="button">Instalar app GM Beauty Studio</button>
   </div>
 
+  <div id="iosTip" role="status">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a0125a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+      <polyline points="16 6 12 2 8 6"/>
+      <line x1="12" y1="2" x2="12" y2="15"/>
+    </svg>
+    <span><b>Instalá la app en tu iPhone:</b> tocá <b>Compartir</b> y luego <b>Agregar a inicio</b>.</span>
+    <button id="iosClose" type="button" aria-label="Cerrar">✕</button>
+  </div>
+
   <script>
     const frame = document.getElementById('appFrame');
     const loader = document.getElementById('loader');
     const fallback = document.getElementById('fallback');
     const installWrap = document.getElementById('installWrap');
     const installBtn = document.getElementById('installBtn');
+    const iosTip = document.getElementById('iosTip');
+    const iosClose = document.getElementById('iosClose');
     let deferredPrompt = null;
+
+    function isIosBrowser() {
+      const ua = navigator.userAgent || '';
+      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+      let hidden = false;
+      try { hidden = localStorage.getItem('gm_ios_hide') === '1'; } catch (_) {}
+      return ios && !standalone && !hidden;
+    }
 
     const timer = setTimeout(() => {
       fallback.style.display = 'block';
@@ -147,6 +202,14 @@
       clearTimeout(timer);
       loader.classList.add('hide');
       setTimeout(() => { loader.style.display = 'none'; }, 300);
+      if (isIosBrowser()) {
+        setTimeout(() => { iosTip.style.display = 'flex'; }, 1200);
+      }
+    });
+
+    iosClose.addEventListener('click', () => {
+      iosTip.style.display = 'none';
+      try { localStorage.setItem('gm_ios_hide', '1'); } catch (_) {}
     });
 
     if ('serviceWorker' in navigator) {
